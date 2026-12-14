@@ -18,7 +18,7 @@
                 <th></th>
             </tr>
         </thead>
-        <tbody>
+                <tbody>
             {% for p in parties %}
             <tr>
                 <td><strong>{{ p.constat.code }}</strong></td>
@@ -26,7 +26,12 @@
                 <td>{{ p.constat.date_accident|date:"d/m/Y H:i" }}</td>
                 <td>{{ p.constat.lieu }}</td>
                 <td><span class="pastille statut-{{ p.constat.statut }}">{{ p.constat.get_statut_display }}</span></td>
-                <td><a href="{% url 'constat_detail' code=p.constat.code %}">Ouvrir</a></td>
+                <td>
+                    <a href="{% url 'constat_detail' code=p.constat.code %}">Ouvrir</a>
+                    {% if not p.valide %}
+                        · <a href="{% url 'constat_modifier' code=p.constat.code %}">Modifier</a>
+                    {% endif %}
+                </td>
             </tr>
             {% empty %}
             <tr><td colspan="6">Vous n'avez pas encore de constat. Créez-en un pour commencer.</td></tr>

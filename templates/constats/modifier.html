@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Modifier ma partie · e-Constat{% endblock %}
+{% block content %}
+
+<h1>Modifier ma partie · {{ constat.code }}</h1>
+
+<form method="post" enctype="multipart/form-data" class="carte bloc formulaire-modif">    {% csrf_token %}
+    <h2>Mes informations</h2>
+    {{ partie_form.as_p }}
+    <h2>Mon véhicule</h2>
+    {{ vehicule_form.as_p }}
+    <h2>Ajouter des photos</h2>
+    {{ photos_form.as_p }}
+    <button type="submit" class="btn btn-b">Enregistrer</button>
+    <a href="{% url 'constat_detail' constat.code %}">Annuler</a>
+</form>
+
+{% if partie.photos.all %}
+<section class="carte bloc">
+    <h2>Mes photos</h2>
+    {% for photo in partie.photos.all %}
+    <form method="post" action="{% url 'photo_supprimer' photo.pk %}" style="display:inline-block; margin:6px;">
+        {% csrf_token %}
+        <img src="{{ photo.image.url }}" width="140" alt="Photo"><br>
+        <button type="submit" class="btn-lien"
+                onclick="return confirm('Supprimer cette photo ?');">Supprimer</button>
+    </form>
+    {% endfor %}
+</section>
+{% endif %}
+
+{% endblock %}

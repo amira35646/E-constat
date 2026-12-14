@@ -11,6 +11,20 @@
     <span class="pastille statut-{{ constat.statut }}">{{ constat.get_statut_display }}</span>
 </div>
 
+{% if suspectes %}
+<div class="alerte-suspecte" role="alert">
+    <strong>{{ suspectes }} photo{{ suspectes|pluralize }} signalée{{ suspectes|pluralize }} par l'analyse automatique.</strong>
+    Ce signalement est visible par les deux conducteurs. Il s'agit d'un indicateur, pas d'une preuve : une photo signalée n'est pas forcément truquée.
+</div>
+{% endif %}
+
+{% if a_verifier %}
+<div class="alerte-verifier" role="status">
+    <strong>{{ a_verifier }} photo{{ a_verifier|pluralize }} à vérifier.</strong>
+    L'analyse automatique n'est pas concluante pour {{ a_verifier|pluralize:"cette photo,ces photos" }} : une vérification humaine est conseillée.
+</div>
+{% endif %}
+
 {% if constat.statut == 'attente_b' and ma_partie.role == 'A' %}
 <section class="code-partage">
     <div>
@@ -22,16 +36,34 @@
         <button type="button" class="btn btn-b" id="copier">Copier le code</button>
     </div>
 </section>
+
+<section class="carte bloc invitation">
+    <h2>Envoyer le code par e-mail</h2>
+    <form method="post" action="{% url 'constat_inviter' code=constat.code %}">
+        {% csrf_token %}
+        <label for="email-b">E-mail du conducteur B</label>
+        <div class="ligne-envoi">
+            <input type="email" id="email-b" name="email_b" value="{{ constat.email_b }}" placeholder="conducteur.b@exemple.com" required>
+            <button type="submit" class="btn btn-b">{% if constat.nb_invitations %}Renvoyer{% else %}Envoyer{% endif %}</button>
+        </div>
+        {% if constat.derniere_invitation %}
+        <small>Dernier envoi : {{ constat.derniere_invitation|date:"d/m/Y à H:i" }} à {{ constat.email_b }}</small>
+        {% endif %}
+    </form>
+</section>
 {% endif %}
 
 {% include 'constats/_partie.html' with partie=partie_a role='A' %}
 {% include 'constats/_partie.html' with partie=partie_b role='B' %}
-
-<section class="carte bloc">
-    <h2>Photos des dommages</h2>
-    <p class="vide">L'ajout de photos et leur vérification automatique seront disponibles à l'étape 6.</p>
-</section>
-
+<p>
+    <a class="btn btn-b" href="{% url 'constat_pdf' constat.code %}">Télécharger le PDF</a>
+</p>
+<p>
+    {% if ma_partie and not ma_partie.valide %}
+        <a class="btn btn-b" href="{% url 'constat_modifier' constat.code %}">Modifier ma partie</a>
+    {% endif %}
+    <a class="btn btn-b" href="{% url 'constat_pdf' constat.code %}">Télécharger le PDF</a>
+</p>
 <p><a href="{% url 'mes_constats' %}">Retour à mes constats</a></p>
 
 <script>

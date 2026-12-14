@@ -23,6 +23,41 @@
         {% if partie.valide %}<span class="pastille pastille-ok">Partie validée</span>
         {% else %}<span class="pastille pastille-attente">Pas encore validée</span>{% endif %}
     </p>
+
+    {% if partie.photos.all %}
+    <h3 class="sous-titre">Photos des dommages</h3>
+    <div class="photos">
+        {% for photo in partie.photos.all %}
+        <div class="photo-item">
+            <img src="{{ photo.image.url }}" alt="Photo des dommages" width="220">
+
+            {% with analyse=photo.analyse %}
+            {% if analyse %}
+                <span class="pastille verdict-{{ analyse.verdict }}">{{ analyse.get_verdict_display }}</span>
+
+                {% if analyse.score is not None %}
+                <p class="score-ia">
+                    Probabilité que la photo soit authentique :
+                    <strong>{{ analyse.score_pourcent }} %</strong>
+                </p>
+                {% endif %}
+
+                {% if analyse.verdict == 'incertain' %}
+                    <p class="note-ia">Indices insuffisants : vérification humaine conseillée.</p>
+                {% elif analyse.verdict == 'suspecte' %}
+                    <p class="note-ia">Des signes de retouche ou de génération ont été détectés.</p>
+                {% elif analyse.verdict == 'non_voiture' %}
+                    <p class="note-ia">La photo ne semble pas montrer une voiture.</p>
+                {% endif %}
+            {% else %}
+                <span class="pastille">Analyse en attente</span>
+            {% endif %}
+            {% endwith %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
     {% else %}
     <p class="vide">En attente : l'autre conducteur n'a pas encore rejoint le constat.</p>
     {% endif %}

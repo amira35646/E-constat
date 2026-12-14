@@ -1,4 +1,15 @@
+"""
+Détecteur de photos truquées (version 2) : deux avis combinés.
+
+    avis 1 : CLIP ViT-L/14 + régression logistique   -> images générées par IA
+    avis 2 : ResNet50 ré-entraîné                     -> retouches locales
+
+Fichiers attendus dans constats/ia/modeles/ :
+    detecteur_v2.joblib
+    resnet_v2.pth
+"""
 import io
+import threading
 from pathlib import Path
 
 import joblib
@@ -10,6 +21,9 @@ from torchvision import transforms as T
 from transformers import CLIPModel, CLIPProcessor
 
 DOSSIER = Path(__file__).parent / "modeles"
+FICHIER_CLIP = DOSSIER / "detecteur_v2.joblib"
+FICHIER_RESNET = DOSSIER / "resnet_v2.pth"
+
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 DTYPE = torch.float16 if DEVICE.type == "cuda" else torch.float32
 
@@ -20,7 +34,8 @@ SUJETS = ["a photo of a car", "a photo of a damaged car",
           "a photo of an animal", "a photo of a landscape", "a photo of a building",
           "a photo of food", "a photo of a document or screenshot", "a photo of an object"]
 
-_etat = {}  # les modèles sont chargés une seule fois
+_etat = {}                      # les modèles sont chargés une seule fois
+_verrou = threading.Lock()      # évite un double chargement si deux photos arrivent en même temps
 
 
 def _vecteur(sortie):
@@ -32,33 +47,42 @@ def _vecteur(sortie):
 def _charger():
     if _etat:
         return _etat
-    sauvegarde = joblib.load(DOSSIER / "detecteur_v2.joblib")
-    nom_clip = sauvegarde["clip"]
+    with _verrou:
+        if _etat:                                   # un autre appel l'a chargé pendant l'attente
+            return _etat
 
-    clip = CLIPModel.from_pretrained(nom_clip, torch_dtype=DTYPE).to(DEVICE).eval()
-    processeur = CLIPProcessor.from_pretrained(nom_clip)
+        for fichier in (FICHIER_CLIP, FICHIER_RESNET):
+            if not fichier.exists():
+                raise FileNotFoundError(f"Fichier du modèle introuvable : {fichier}")
 
-    resnet = torchvision.models.resnet50(weights=None)
-    resnet.fc = nn.Linear(resnet.fc.in_features, 1)
-    resnet.load_state_dict(torch.load(DOSSIER / "resnet_v2.pth", map_location="cpu"))
-    resnet = resnet.to(DEVICE).eval()
+        sauvegarde = joblib.load(FICHIER_CLIP)
+        nom_clip = sauvegarde["clip"]
 
-    with torch.no_grad():
-        entree = processeur(text=SUJETS, return_tensors="pt", padding=True).to(DEVICE)
-        vec_sujets = _vecteur(clip.get_text_features(**entree)).float()
+        clip = CLIPModel.from_pretrained(nom_clip, torch_dtype=DTYPE).to(DEVICE).eval()
+        processeur = CLIPProcessor.from_pretrained(nom_clip)
 
-    _etat.update(
-        clf=sauvegarde["classifieur"], clip=clip, processeur=processeur,
-        resnet=resnet, vec_sujets=vec_sujets,
-        normaliser=T.Compose([T.ToTensor(),
-                              T.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])]),
-    )
+        resnet = torchvision.models.resnet50(weights=None)
+        resnet.fc = nn.Linear(resnet.fc.in_features, 1)
+        resnet.load_state_dict(torch.load(FICHIER_RESNET, map_location="cpu"))
+        resnet = resnet.to(DEVICE).eval()
+
+        with torch.no_grad():
+            entree = processeur(text=SUJETS, return_tensors="pt", padding=True).to(DEVICE)
+            vec_sujets = _vecteur(clip.get_text_features(**entree)).float()
+
+        _etat.update(
+            clf=sauvegarde["classifieur"], clip=clip, processeur=processeur,
+            resnet=resnet, vec_sujets=vec_sujets,
+            normaliser=T.Compose([T.ToTensor(),
+                                  T.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])]),
+        )
     return _etat
 
 
 def _preparer(chemin):
     """Même préparation qu'à l'entraînement : carré, 224x224, JPEG qualité 90."""
-    img = ImageOps.exif_transpose(Image.open(chemin)).convert("RGB")
+    with Image.open(chemin) as photo:               # le fichier est refermé aussitôt (important sous Windows)
+        img = ImageOps.exif_transpose(photo).convert("RGB")
     w, h = img.size
     c = min(w, h)
     g, t = (w - c) // 2, (h - c) // 2
@@ -69,7 +93,13 @@ def _preparer(chemin):
 
 
 def analyser(chemin_image):
-    """Renvoie : verdict, score, p_clip, p_resnet, p_voiture."""
+    """
+    Renvoie un dictionnaire :
+        verdict   : 'authentique', 'suspecte', 'incertain' ou 'non_voiture'
+        p_vraie   : probabilité que la photo soit vraie (moyenne des deux avis)
+        p_clip, p_resnet : avis de chaque détecteur (probabilité « vraie »)
+        p_voiture : probabilité que la photo montre une voiture
+    """
     e = _charger()
     img = _preparer(chemin_image)
 
@@ -96,5 +126,5 @@ def analyser(chemin_image):
     else:
         verdict = "incertain"
 
-    return {"verdict": verdict, "score": p, "p_clip": p_clip,
+    return {"verdict": verdict, "p_vraie": p, "p_clip": p_clip,
             "p_resnet": p_resnet, "p_voiture": p_voiture}

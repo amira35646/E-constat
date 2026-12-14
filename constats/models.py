@@ -137,7 +137,9 @@ class AnalyseIA(models.Model):
     class Verdict(models.TextChoices):
         EN_ATTENTE = 'en_attente', 'En attente'
         AUTHENTIQUE = 'authentique', 'Authentique'
+        INCERTAIN = 'incertain', 'À vérifier manuellement'
         SUSPECTE = 'suspecte', 'Suspecte'
+        NON_VOITURE = 'non_voiture', 'Ne montre pas une voiture'
         ERREUR = 'erreur', "Erreur d'analyse"
 
     photo = models.OneToOneField(Photo, on_delete=models.CASCADE, related_name='analyse')
@@ -160,11 +162,8 @@ class AnalyseIA(models.Model):
     @property
     def est_suspecte(self):
         return self.verdict == self.Verdict.SUSPECTE
-    class Verdict(models.TextChoices):
-        EN_ATTENTE = 'en_attente', 'En attente'
-        AUTHENTIQUE = 'authentique', 'Authentique'
-        INCERTAIN = 'incertain', 'À vérifier manuellement'
-        SUSPECTE = 'suspecte', 'Suspecte'
-        NON_VOITURE = 'non_voiture', 'Ne montre pas une voiture'
-        ERREUR = 'erreur', "Erreur d'analyse" 
-        
+   
+    @property
+    def score_pourcent(self):
+        """Probabilité d'authenticité en pourcentage (0 à 100)."""
+        return round(self.score * 100) if self.score is not None else None    

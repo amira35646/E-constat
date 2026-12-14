@@ -348,3 +348,57 @@ input::placeholder { color: #9aa3ad; }
   .infos { grid-template-columns: 1fr; }
   .entete-lettre { font-size: 3rem; }
 }
+/* ---------- Analyse IA des photos ---------- */
+.photo figcaption {
+  padding: 10px 12px;
+  font-size: .92rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.photo .score { color: var(--texte-doux); }
+.photo-authentique { border-color: #b7dfc9; }
+.photo-suspecte    { border-color: var(--danger); }
+.photo-erreur      { border-color: var(--ambre-b); }
+.photo-incertain   { border-color: var(--ambre-b); }
+
+.v-authentique { background: #e5f4ec; color: var(--ok); }
+.v-suspecte    { background: #fbe9e7; color: var(--danger); }
+.v-en_attente  { background: #eceff1; color: #455a64; }
+.v-erreur      { background: #fff3d6; color: #8a5b00; }
+.v-incertain   { background: #fff3d6; color: #8a5b00; }
+
+.alerte-suspecte {
+  background: #fbe9e7;
+  border: 2px solid var(--danger);
+  border-radius: var(--rayon);
+  padding: 16px 20px;
+  margin-bottom: 24px;
+}
+.alerte-verifier {
+  background: #fff8e6;
+  border: 2px solid var(--ambre-b);
+  border-radius: var(--rayon);
+  padding: 16px 20px;
+  margin-bottom: 24px;
+}
+.formulaire-modif p { margin: 0 0 16px; }
+.formulaire-modif label { display: block; font-weight: 700; margin-bottom: 6px; }
+.formulaire-modif input[type="text"],
+.formulaire-modif input[type="email"],
+.formulaire-modif input[type="tel"],
+.formulaire-modif input[type="file"],
+.formulaire-modif textarea,
+.formulaire-modif select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cfd3dc;
+    border-radius: 8px;
+    font: inherit;
+    background: #fff;
+}
+.formulaire-modif textarea { min-height: 100px; }
+.formulaire-modif .helptext { display: block; color: #5b6475; font-size: 0.85rem; margin-top: 4px; }
+.formulaire-modif h2 { margin: 24px 0 12px; }
+.formulaire-modif .errorlist { color: #a12626; list-style: none; padding: 0; margin: 0 0 6px; }

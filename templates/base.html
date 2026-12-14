@@ -17,11 +17,13 @@
                 <span class="logo-marque" aria-hidden="true"><i></i><i></i></span>
                 e-Constat
             </a>
-            <nav class="nav">
+                       <nav class="nav">
                 {% if user.is_authenticated %}
-                    <a href="{% url 'mes_constats' %}">Mes constats</a>
                     {% if user.is_superuser or user.role == 'admin' %}
+                        <a href="{% url 'mes_constats' %}">Constats</a>
                         <a href="{% url 'liste_utilisateurs' %}">Utilisateurs</a>
+                    {% else %}
+                        <a href="{% url 'mes_constats' %}">Mes constats</a>
                     {% endif %}
                     <span class="utilisateur">{{ user.get_full_name|default:user.username }}</span>
                     <form method="post" action="{% url 'logout' %}">
